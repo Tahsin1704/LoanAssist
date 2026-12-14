@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LoanAssist{% endblock %} · LoanAssist</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="mark">LA</span>
+      <span><b>LoanAssist</b><small>Home loan decision support</small></span>
+    </a>
+    <nav>
+      <a href="{{ url_for('assess') }}" class="{{ 'on' if request.endpoint=='assess' }}">New application</a>
+      <a href="{{ url_for('batch') }}" class="{{ 'on' if request.endpoint in ('batch','queue') }}">Batch upload</a>
+      <a href="{{ url_for('log') }}" class="{{ 'on' if request.endpoint=='log' }}">Decision log</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'on' if request.endpoint=='settings' }}">Settings</a>
+    </nav>
+  </div>
+</header>
+{% if engine.is_demo %}
+<div class="demo-bar">Demo model trained on synthetic data. Recommendations are for demonstration only. Export the real bundle from the thesis notebook to use the trained model.</div>
+{% endif %}
+<main class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap foot">
+  Mode: <b>{{ MODE_INFO[current_mode].short }}</b> · Model: {{ engine.meta.get('final_model', '—') }} ({{ engine.meta.get('calibration', '') }} calibration)
+  · The system recommends; the loan officer makes the final decision.
+</footer>
+</body>
+</html>

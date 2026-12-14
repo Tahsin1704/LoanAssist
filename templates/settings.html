@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<section class="card">
+  <h2>Operating mode</h2>
+  <p>The bank chooses between fewer errors and fewer reviews. All modes use the same model and the same uncertainty signals; only the review thresholds differ. The figures are the thesis results on the held-out test set of the bank data.</p>
+  <form method="post">
+  <table class="tbl modes">
+    <tr><th></th><th>Mode</th><th class="num">Accuracy (model-decided)</th><th class="num">Coverage</th><th class="num">Review rate</th><th class="num">Error capture</th><th>Thresholds</th></tr>
+    {% for key in avail %}
+    {% set t = MODE_INFO[key].thesis %}{% set m = modes[key] %}
+    <tr class="{{ 'sel' if key == current_mode }}">
+      <td><input type="radio" name="mode" value="{{ key }}" {{ 'checked' if key == current_mode }}></td>
+      <td><b>{{ MODE_INFO[key].name }}</b></td>
+      <td class="num">{{ '%.2f'|format(t.accuracy) }}%</td><td class="num">{{ t.coverage }}%</td><td class="num">{{ t.review }}%</td>
+      <td class="num">{{ ('%.1f%%'|format(t.error_capture)) if t.error_capture else '—' }}</td>
+      <td class="small">{% if m.rule == 'single' %}t_defer = {{ '%.4f'|format(m.t) }}{% else %}t_A = {{ '%.4f'|format(m.t_A) }} · t_R = {{ '%.4f'|format(m.t_R) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if engine.is_demo %}<p class="warn small">The demo model was trained on synthetic data, so its thresholds differ from the thesis values. The figures in the table belong to the real model.</p>{% endif %}
+  <button class="btn" type="submit">Save mode</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Model</h2>
+  <table class="kv">
+    <tr><th>Source</th><td>{{ engine.meta.get('source') }}</td></tr>
+    <tr><th>Final model</th><td>{{ engine.meta.get('final_model') }} · {{ engine.meta.get('calibration') }} calibration</td></tr>
+    <tr><th>Trained on</th><td>{{ '{:,}'.format(engine.meta.get('n_train', 0)) }} applications · created {{ engine.meta.get('created', '').replace('T',' ') }}</td></tr>
+    <tr><th>Approval threshold t*</th><td>{{ '%.3f'|format(engine.L.t_star) }}</td></tr>
+    <tr><th>Deferral model</th><td>{{ engine.L.variant }}</td></tr>
+    <tr><th>Model inputs</th><td class="small">{{ C.XF|join(', ') }}</td></tr>
+  </table>
+</section>
+{% endblock %}

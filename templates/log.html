@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Decision log{% endblock %}
+{% block content %}
+<h1>Decision log</h1>
+<p class="lead">Every assessment is stored with the recommendation, the officer's final decision and the reason — an audit trail for the bank.</p>
+<p class="tabs">
+  <a class="{{ 'on' if status=='all' }}" href="{{ url_for('log') }}">All</a>
+  <a class="{{ 'on' if status=='pending' }}" href="{{ url_for('log', status='pending') }}">Waiting for officer</a>
+  <a class="{{ 'on' if status=='decided' }}" href="{{ url_for('log', status='decided') }}">Decided</a>
+</p>
+<section class="card">
+{% if rows %}
+<table class="tbl">
+  <tr><th>Assessed</th><th>Applicant</th><th>Recommendation</th><th>Final decision</th><th>Officer</th><th>Reason</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td class="small">{{ r.created.replace('T', ' ') }}</td><td>{{ r.applicant_ref or '—' }}</td>
+    <td><span class="tag {{ r.recommendation|replace(' ', '') }}">{{ r.recommendation }}</span></td>
+    <td>{% if r.final_decision %}<span class="tag {{ r.final_decision }}">{{ r.final_decision }}</span>
+        {% if r.recommendation in ('Approve','Reject') and r.final_decision != r.recommendation %}<span class="small c-rev"> overridden</span>{% endif %}
+        {% else %}<span class="muted">open</span>{% endif %}</td>
+    <td>{{ r.decided_by or '' }}</td><td class="small">{{ r.final_reason or '' }}</td>
+    <td><a href="{{ url_for('case', cid=r.id) }}">Open</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="muted">Nothing here yet.</p>{% endif %}
+</section>
+{% endblock %}

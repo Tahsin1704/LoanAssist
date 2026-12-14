@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Batch {{ bid }}{% endblock %}
+{% block content %}
+<h1>Batch results</h1>
+<div class="cards">
+  <div class="card stat"><span>Applications</span><b>{{ total }}</b></div>
+  <div class="card stat"><span>Approve</span><b class="c-app">{{ counts.Approve }}</b></div>
+  <div class="card stat"><span>Reject</span><b class="c-rej">{{ counts.Reject }}</b></div>
+  <div class="card stat"><span>Review</span><b class="c-rev">{{ counts.Review }}</b></div>
+  <div class="card stat"><span>Decided by the model</span><b>{{ '%.1f'|format(100*(counts.Approve+counts.Reject)/total) }}%</b></div>
+</div>
+<p><a class="btn ghost" href="{{ url_for('download', bid=bid) }}">Download CSV</a></p>
+<section class="card">
+<table class="tbl">
+  <tr><th>#</th><th>Applicant</th><th>Recommendation</th><th>Reason</th><th class="num" style="text-transform:none">p̄ ± σ</th><th class="num">Error risk</th><th>Missing</th><th>Officer</th><th></th></tr>
+  {% for row, r in parsed %}
+  <tr>
+    <td>{{ loop.index }}</td><td>{{ row.applicant_ref }}</td>
+    <td><span class="tag {{ row.recommendation|replace(' ', '') }}">{{ row.recommendation }}</span></td>
+    <td class="small">{% if r.ood_reasons %}{{ r.ood_reasons[0] }}{% elif r.reason %}{{ r.reason }}{% elif not r.eligible %}{{ r.reason }}{% endif %}</td>
+    <td class="num">{% if r.eligible %}{{ '%.1f'|format(r.p*100) }}% ± {{ '%.1f'|format(r.sigma*100) }}{% endif %}</td>
+    <td class="num">{% if r.eligible %}{{ '%.3f'|format(r.risk) }}{% endif %}</td>
+    <td class="small">{{ r.missing|join(', ') if r.missing }}</td>
+    <td>{% if row.final_decision %}<span class="tag {{ row.final_decision }}">{{ row.final_decision }}</span>{% else %}<span class="muted">open</span>{% endif %}</td>
+    <td><a href="{{ url_for('case', cid=row.id) }}">Open</a></td>
+  </tr>
+  {% endfor %}
+</table>
+</section>
+{% endblock %}

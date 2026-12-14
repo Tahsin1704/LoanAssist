@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Assessment {{ row.applicant_ref or row.id }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('log') }}">Decision log</a> / {{ row.applicant_ref or row.id }}</p>
+<h1>AI assessment report</h1>
+
+<div class="verdict {{ r.decision|replace(' ', '') }}">
+  <div>
+    <span class="vlabel">Recommendation</span>
+    <span class="vvalue">{{ r.decision|upper }}</span>
+    {% if r.decision == 'Review' %}<span class="vsub">Reason: {{ 'unusual application (out of distribution)' if r.ood else 'high error risk' }} · the model alone would say {{ r.model_would_say }}</span>{% endif %}
+    {% if not r.eligible %}<span class="vsub">{{ r.reason }}</span>{% endif %}
+  </div>
+  <div class="vmeta">Applicant {{ row.applicant_ref or '—' }}<br>Assessed {{ row.created.replace('T', ' ') }}<br>Mode: {{ MODE_INFO[row.mode].short }}</div>
+</div>
+
+{% if r.eligible %}
+<div class="grid2">
+  <section class="card">
+    <h2>Why this recommendation</h2>
+    <ul class="why">{% for w in r.why %}<li>{{ w }}</li>{% endfor %}</ul>
+    {% if r.ood_reasons %}<div class="warn"><b>Out-of-distribution warning</b><ul>{% for o in r.ood_reasons %}<li>{{ o }}</li>{% endfor %}</ul></div>{% endif %}
+    {% for n in r.notes %}<p class="muted small">Note: {{ n }}</p>{% endfor %}
+
+    <h3>Key numbers</h3>
+    <table class="kv">
+      <tr><th>Approval probability p̄ ± σ</th><td><b>{{ '%.1f'|format(r.p*100) }}%</b> ± {{ '%.1f'|format(r.sigma*100) }}%</td></tr>
+      <tr><th colspan="2" class="bar-cell">
+        <div class="pbar"><div class="pfill" style="width: {{ (r.p*100)|round(1) }}%"></div>
+          <div class="pband" style="left: {{ ((r.p - r.sigma)*100)|round(1) if r.p > r.sigma else 0 }}%; width: {{ (2*r.sigma*100)|round(1) }}%"></div>
+          <div class="tstar" style="left: {{ (r.t_star*100)|round(1) }}%" title="approval threshold t*"></div></div>
+        <small class="muted">Black line = approval threshold t* = {{ '%.3f'|format(r.t_star) }}. Shaded band = spread across the 5 imputations.</small></th></tr>
+      <tr><th>Conformal p-value · Approve</th><td>{{ '%.3f'|format(r.pv_app) }}</td></tr>
+      <tr><th>Conformal p-value · Reject</th><td>{{ '%.3f'|format(r.pv_rej) }}</td></tr>
+      <tr><th>Error risk (P(error) × cost)</th><td>{{ '%.3f'|format(r.risk) }} <span class="muted">· review if above {{ '%.3f'|format(r.risk_threshold) }}</span></td></tr>
+      <tr><th>Unusualness (OOD p-value)</th><td>{{ '%.3f'|format(r.ood_p) }} <span class="muted">· low = rare</span></td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Main factors</h2>
+    {% if r.factors %}
+    {% set mx = r.factors|map(attribute='value')|map('abs')|max %}
+    <table class="factors">
+      {% for f in r.factors %}
+      <tr><td class="fl">{{ f.label }}</td>
+          <td class="fb"><div class="fbar {{ 'pos' if f.value > 0 else 'neg' }}" style="width: {{ (100*(f.value|abs)/(mx or 1))|round(0) }}%"></div></td>
+          <td class="fv">{{ 'towards approval' if f.value > 0 else 'towards rejection' }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted small">Method: {{ r.factor_method }}.</p>
+    {% endif %}
+
+    {% if r.counterfactual %}
+    <h3>What could change the outcome</h3>
+    {% if r.counterfactual.valid %}
+    <p>With this change the framework would recommend <b>Approve</b> (approval probability {{ '%.1f'|format(r.counterfactual.new_p*100) }}%):</p>
+    <ul class="why">{% for ch in r.counterfactual.changes %}<li>{{ ch.label }}: {{ ch.old|money }} → <b>{{ ch.new|money }}</b></li>{% endfor %}</ul>
+    <p class="muted small">Only loan amount, term and outstanding loan may change; age, gender and marital status never do. Every suggestion passed the out-of-distribution check.</p>
+    {% else %}<p class="muted">No realistic change of loan amount, term or outstanding loan leads to an approval.</p>{% endif %}
+    {% endif %}
+
+    <h3>Application</h3>
+    <table class="kv">
+      {% for k, label in fields %}<tr><th>{{ label }}</th><td>{{ inputs.get(k)|money if inputs.get(k) not in (None, '') else '— missing —' }}</td></tr>{% endfor %}
+      {% for c in C.cat_cols %}<tr><th>{{ READABLE.get(c, c) }}</th><td>{{ inputs.get(c) or '— missing —' }}</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+{% endif %}
+
+<section class="card">
+  <h2>Final decision (loan officer)</h2>
+  {% if row.final_decision %}
+    <p>Final decision: <span class="tag {{ row.final_decision }}">{{ row.final_decision }}</span> by <b>{{ row.decided_by }}</b> on {{ row.decided_at.replace('T',' ') }}.</p>
+    {% if row.final_reason %}<p>Reason: {{ row.final_reason }}</p>{% endif %}
+  {% elif r.eligible %}
+  <form method="post" action="{{ url_for('decide', cid=row.id) }}" class="form">
+    <div class="row3">
+      <label>Decision
+        <select name="final_decision">
+          <option value="">— choose —</option>
+          <option {{ 'selected' if r.decision=='Approve' }}>Approve</option>
+          <option {{ 'selected' if r.decision=='Reject' }}>Reject</option>
+        </select></label>
+      <label>Officer<input name="officer" value="{{ row.officer or '' }}"></label>
+    </div>
+    <label>Reason <small>(required for review cases and when you overrule the recommendation; shared with the customer)</small>
+      <textarea name="final_reason" rows="3"></textarea></label>
+    <button class="btn" type="submit">Record decision</button>
+  </form>
+  {% else %}<p class="muted">The application is not eligible, so no decision is needed.</p>{% endif %}
+</section>
+{% endblock %}

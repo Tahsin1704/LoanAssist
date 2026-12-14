@@ -1,0 +1,4 @@
+# never commit the bank model or the decision log
+models/loan_model_bundle.joblib
+data/
+__pycache__/

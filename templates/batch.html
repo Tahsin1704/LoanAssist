@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Batch upload{% endblock %}
+{% block content %}
+<h1>Batch upload</h1>
+<p class="lead">Upload a CSV or Excel file of applications. Each one gets a recommendation, and the review cases are listed first, ranked by risk.</p>
+<form method="post" enctype="multipart/form-data" class="card form">
+  <div class="row2">
+    <label>File (.csv, .xlsx)<input type="file" name="file" accept=".csv,.xlsx,.xls"></label>
+    <label>Loan officer<input name="officer" placeholder="your name"></label>
+  </div>
+  <p class="muted small">Required columns: {% for c in required %}<code>{{ c }}</code>{{ ', ' if not loop.last }}{% endfor %}.
+     Optional: <code>CST_NO</code> as the applicant reference. Empty cells are allowed. At most 5,000 rows.</p>
+  <button class="btn" type="submit">Assess file</button>
+</form>
+{% endblock %}

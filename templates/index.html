@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<p class="lead">Every application gets a recommendation: <span class="tag Approve">Approve</span> <span class="tag Reject">Reject</span> or
+<span class="tag Review">Review</span>. Uncertain or unusual applications go to review, and the loan officer records the final decision.</p>
+
+<div class="cards">
+  <div class="card stat"><span>Applications assessed</span><b>{{ stats.total }}</b></div>
+  <div class="card stat"><span>Recommended approve</span><b class="c-app">{{ stats.approve }}</b></div>
+  <div class="card stat"><span>Recommended reject</span><b class="c-rej">{{ stats.reject }}</b></div>
+  <div class="card stat"><span>Sent to review</span><b class="c-rev">{{ stats.review }}</b></div>
+  <div class="card stat"><span>Waiting for officer</span><b>{{ stats.pending }}</b></div>
+  <div class="card stat"><span>Officer overrides</span><b>{{ stats.overridden }}</b></div>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Review queue</h2>
+    <p class="muted">Open review cases, out-of-distribution first, then by error risk.</p>
+    {% if pending %}
+    <table class="tbl">
+      <tr><th>Applicant</th><th>Reason</th><th class="num">Error risk</th><th></th></tr>
+      {% for r in pending %}
+      <tr><td>{{ r.applicant_ref or '—' }}</td>
+          <td>{{ 'Unusual application' if r.ood else 'High error risk' }}</td>
+          <td class="num">{{ '%.3f'|format(r.risk or 0) }}</td>
+          <td><a href="{{ url_for('case', cid=r.id) }}">Open</a></td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">No open review cases.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Start</h2>
+    <p><a class="btn" href="{{ url_for('assess') }}">Assess one application</a></p>
+    <p><a class="btn ghost" href="{{ url_for('batch') }}">Upload a file of applications</a></p>
+    <p class="muted small">Operating mode: <b>{{ MODE_INFO[current_mode].name }}</b>. Change it in <a href="{{ url_for('settings') }}">Settings</a>.</p>
+  </section>
+</div>
+{% endblock %}

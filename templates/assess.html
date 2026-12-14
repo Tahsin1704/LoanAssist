@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}New application{% endblock %}
+{% block content %}
+<h1>New application</h1>
+<p class="lead">Enter what the application contains. Leave a field empty if the value is not known — the framework fills it five times (multiple imputation) and shows how much the missing value changes the result.</p>
+<form method="post" class="card form">
+  <div class="row2">
+    <label>Applicant reference (CST_NO)<input name="applicant_ref" placeholder="optional"></label>
+    <label>Loan officer<input name="officer" placeholder="your name"></label>
+  </div>
+  <h2>Financial details</h2>
+  <div class="row3">
+    {% for k, label in fields %}
+    <label>{{ label }}
+      <input name="{{ k }}" inputmode="decimal" placeholder="{% if hints.get(k) %}typical {{ hints[k].median|money }}{% endif %}">
+      {% if hints.get(k) %}<small>Most applicants: {{ hints[k].p5|money }} – {{ hints[k].p95|money }}</small>{% endif %}
+    </label>
+    {% endfor %}
+  </div>
+  <h2>Personal details</h2>
+  <div class="row3">
+    {% for c in C.cat_cols %}
+    <label>{{ READABLE.get(c, c) }}
+      <select name="{{ c }}">
+        <option value="">— not given —</option>
+        {% for v in cats[c] %}{% if v != 'MISSING' %}<option value="{{ v }}">{{ v.title() }}</option>{% endif %}{% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+  </div>
+  <p class="muted small">Gender is not asked: it is not a model input (it was used only for the fairness check in the thesis).</p>
+  <button class="btn" type="submit">Get recommendation</button>
+</form>
+{% endblock %}
